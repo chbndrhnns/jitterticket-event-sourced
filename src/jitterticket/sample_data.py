@@ -313,47 +313,67 @@ def populate_large_sample_data_in_stores(
     customers_created = 0
     concerts_created = 0
     ticket_orders_created = 0
+    customers: list[Customer] = []
+    concerts: list[Concert] = []
 
     for index in range(customer_count):
         customer_id = large_sample_customer_id(index, seed=seed)
         first_name, last_name = _large_customer_names(index, seed)
         name = f"{first_name} {last_name} {index}"
         email = f"{first_name.lower()}.{last_name.lower()}{index}@example.com"
-        if _register_customer_if_missing(customer_store, customer_id, name, email):
+        customer, created = _load_or_register_customer(customer_store, customer_id, name, email)
+        customers.append(customer)
+        if created:
             customers_created += 1
     logger.info("Created %s large sample customers", customers_created)
 
     for index in range(concert_count):
-        if _save_concert_if_missing(
+        concert, created = _load_or_save_concert(
             concert_store,
             _large_sample_concert(index, sample_now, concert_count, seed),
-        ):
+        )
+        concerts.append(concert)
+        if created:
             concerts_created += 1
     logger.info("Created %s large sample concerts", concerts_created)
 
-    for concert_index in range(concert_count):
-        concert_id = large_sample_concert_id(concert_index, seed=seed)
+    logger.info(
+        "Creating large sample ticket orders: %s potential orders",
+        customer_count * concert_count,
+    )
+    for concert_index, concert in enumerate(concerts):
+        concert_id = _require_concert_id(concert)
         concert_orders_before = ticket_orders_created
-        for customer_index in range(customer_count):
-            customer_id = large_sample_customer_id(customer_index, seed=seed)
+        changed_customers: list[Customer] = []
+        for customer_index, customer in enumerate(customers):
+            customer_id = _require_customer_id(customer)
             ticket_order_id = large_sample_ticket_order_id(
                 concert_index,
                 customer_index,
                 seed=seed,
             )
-            if _purchase_if_missing(
-                customer_store,
-                concert_store,
-                customer_id,
-                concert_id,
-                _large_ticket_quantity(concert_index, customer_index, seed),
-                ticket_order_id,
-            ):
-                ticket_orders_created += 1
-        logger.debug(
-            "Created %s ticket orders for large sample concert %s",
+            if customer.ticket_order_for(ticket_order_id) is not None:
+                continue
+
+            quantity = _large_ticket_quantity(concert_index, customer_index, seed)
+            concert.sell_tickets_to(customer_id, quantity)
+            customer.purchase_tickets(concert, ticket_order_id, quantity)
+            changed_customers.append(customer)
+            ticket_orders_created += 1
+
+        if changed_customers:
+            concert_store.save(concert)
+            for customer in changed_customers:
+                customer_store.save(customer)
+        logger.info(
+            "Created %s ticket orders for large sample concert %s "
+            "(%s/%s concerts, %s/%s total orders)",
             ticket_orders_created - concert_orders_before,
             concert_id,
+            concert_index + 1,
+            concert_count,
+            ticket_orders_created,
+            customer_count * concert_count,
         )
 
     result = SampleDataResult(customers_created, concerts_created, ticket_orders_created)
@@ -511,6 +531,20 @@ def _register_customer_if_missing(
     return True
 
 
+def _load_or_register_customer(
+    customer_store: EventStore[CustomerId, CustomerEvent, Customer],
+    customer_id: CustomerId,
+    name: str,
+    email: str,
+) -> tuple[Customer, bool]:
+    existing = customer_store.find_by_id(customer_id)
+    if existing is not None:
+        return existing, False
+    customer = Customer.register(customer_id, name, email)
+    customer_store.save(customer)
+    return customer, True
+
+
 def _save_concert_if_missing(
     concert_store: EventStore[ConcertId, ConcertEvent, Concert],
     concert: Concert,
@@ -522,6 +556,18 @@ def _save_concert_if_missing(
         return False
     concert_store.save(concert)
     return True
+
+
+def _load_or_save_concert(
+    concert_store: EventStore[ConcertId, ConcertEvent, Concert],
+    concert: Concert,
+) -> tuple[Concert, bool]:
+    concert_id = _require_concert_id(concert)
+    existing = concert_store.find_by_id(concert_id)
+    if existing is not None:
+        return existing, False
+    concert_store.save(concert)
+    return concert, True
 
 
 def _purchase_if_missing(
@@ -564,6 +610,22 @@ def _large_customer_names(index: int, seed: int) -> tuple[str, str]:
 def _large_ticket_quantity(concert_index: int, customer_index: int, seed: int) -> int:
     value = _sample_uuid(f"large:{seed}:ticket-quantity:{concert_index}:{customer_index}")
     return 2 if value.int % 2 == 0 else 4
+
+
+def _require_customer_id(customer: Customer) -> CustomerId:
+    customer_id = customer.id
+    if customer_id is None:
+        msg = "Sample customers must have IDs."
+        raise RuntimeError(msg)
+    return customer_id
+
+
+def _require_concert_id(concert: Concert) -> ConcertId:
+    concert_id = concert.id
+    if concert_id is None:
+        msg = "Sample concerts must have IDs."
+        raise RuntimeError(msg)
+    return concert_id
 
 
 def _small_presale_customer_id(index: int) -> CustomerId:

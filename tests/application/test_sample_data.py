@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime
+from typing import Any
 
 from jitterticket.application.checkpoints import Checkpoint
 from jitterticket.application.event_store import InMemoryEventStore
@@ -87,11 +89,12 @@ def test_small_sample_data_adds_missing_order_when_default_customer_exists() -> 
     assert len(first_customer_after_rerun.ticket_orders()) == 1
 
 
-def test_large_sample_data_creates_requested_deterministic_dataset() -> None:
+def test_large_sample_data_creates_requested_deterministic_dataset(caplog: Any) -> None:
     customer_store = InMemoryEventStore.for_customers()
     concert_store = InMemoryEventStore.for_concerts()
     now = datetime(2026, 1, 1, 12, 0)
     seed = 7
+    caplog.set_level(logging.INFO, logger="jitterticket.sample_data")
 
     result = populate_large_sample_data_in_stores(
         customer_store,
@@ -117,6 +120,20 @@ def test_large_sample_data_creates_requested_deterministic_dataset() -> None:
     assert second_concert.artist.endswith(" 1")
     assert second_concert.available_ticket_count < second_concert.capacity
 
+    assert (_event_count(customer_store), _event_count(concert_store)) == (9, 8)
+    messages = [record.getMessage() for record in caplog.records]
+    assert "Creating large sample ticket orders: 6 potential orders" in messages
+    assert any(
+        message.endswith("(1/2 concerts, 3/6 total orders)")
+        for message in messages
+        if message.startswith("Created 3 ticket orders for large sample concert")
+    )
+    assert any(
+        message.endswith("(2/2 concerts, 6/6 total orders)")
+        for message in messages
+        if message.startswith("Created 3 ticket orders for large sample concert")
+    )
+
     second_result = populate_large_sample_data_in_stores(
         customer_store,
         concert_store,
@@ -127,6 +144,7 @@ def test_large_sample_data_creates_requested_deterministic_dataset() -> None:
     )
 
     assert second_result == SampleDataResult()
+    assert (_event_count(customer_store), _event_count(concert_store)) == (9, 8)
 
 
 def _event_count(store: object) -> int:

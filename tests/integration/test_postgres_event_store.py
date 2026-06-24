@@ -29,6 +29,10 @@ from jitterticket.domain.concert import Concert
 from jitterticket.domain.customer import Customer
 from jitterticket.domain.events import ConcertScheduled, TicketsSold
 from jitterticket.domain.ids import ConcertId, CustomerId
+from jitterticket.sample_data import (
+    SampleDataResult,
+    populate_large_sample_data_in_stores,
+)
 
 
 @pytest.fixture(scope="module")
@@ -139,6 +143,37 @@ def test_postgres_customer_store_ignores_concert_events(
 
     assert len(customer_events) == 1
     assert customer_events[0].customer_id == customer_id
+
+
+def test_postgres_large_sample_data_is_idempotent(postgres_engine: Engine) -> None:
+    concert_store = PostgresEventStore.for_concerts(postgres_engine)
+    customer_store = PostgresEventStore.for_customers(postgres_engine)
+
+    result = populate_large_sample_data_in_stores(
+        customer_store,
+        concert_store,
+        now=datetime(2026, 1, 1, 12, 0),
+        customer_count=4,
+        concert_count=3,
+        seed=11,
+    )
+    second_result = populate_large_sample_data_in_stores(
+        customer_store,
+        concert_store,
+        now=datetime(2026, 1, 1, 12, 0),
+        customer_count=4,
+        concert_count=3,
+        seed=11,
+    )
+
+    assert result == SampleDataResult(
+        customers_created=4,
+        concerts_created=3,
+        ticket_orders_created=12,
+    )
+    assert second_result == SampleDataResult()
+    assert len(customer_store.all_events_after(Checkpoint.initial())) == 16
+    assert len(concert_store.all_events_after(Checkpoint.initial())) == 15
 
 
 def test_alembic_schema_has_expected_event_indexes(postgres_engine: Engine) -> None:
