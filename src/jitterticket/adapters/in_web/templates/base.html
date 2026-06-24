@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}JitterTicket{% endblock %}</title>
+    <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" href="/">JitterTicket</a>
+    <nav class="site-nav" aria-label="Primary">
+        <a href="/concerts">Concerts</a>
+        <a href="/schedule">Schedule</a>
+        <a href="/concert-sales">Sales</a>
+        <a href="/event-viewer">Event Viewer</a>
+    </nav>
+</header>
+
+<main class="page-shell">
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

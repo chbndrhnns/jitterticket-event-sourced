@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Concert Sales Report | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading compact">
+    <div>
+        <p class="eyebrow">Reporting</p>
+        <h1>Concert Sales Report</h1>
+    </div>
+    <a class="button secondary" href="/concerts">Back to Concerts</a>
+</section>
+
+{% if salesSummaryViews %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Concert ID</th>
+                <th>Artist</th>
+                <th>Date</th>
+                <th class="numeric-column">Number of Tickets Sold</th>
+                <th class="numeric-column">Total Sales</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for salesSummaryView in salesSummaryViews %}
+                <tr>
+                    <td class="id-column">{{ salesSummaryView.concertId }}</td>
+                    <td>{{ salesSummaryView.artist }}</td>
+                    <td>{{ salesSummaryView.showDate }}</td>
+                    <td class="numeric-column">{{ salesSummaryView.ticketsSold }}</td>
+                    <td class="numeric-column">{{ salesSummaryView.totalSales }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <section class="empty-state" aria-live="polite">
+        <h2>No sales yet</h2>
+        <p>Ticket purchases will appear here after sales events are recorded.</p>
+    </section>
+{% endif %}
+{% endblock %}

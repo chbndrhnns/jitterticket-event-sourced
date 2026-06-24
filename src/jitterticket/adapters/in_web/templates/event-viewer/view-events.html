@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ aggregateName }} Events | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading compact">
+    <div>
+        <p class="eyebrow">{{ aggregateName }} Events</p>
+        <h1>Event Timeline</h1>
+        <p class="muted id-line">{{ uuid }}</p>
+    </div>
+    <a class="button secondary" href="{{ urlPath }}">Back to {{ aggregateName }} List</a>
+</section>
+
+<section class="event-viewer-layout">
+    <div class="event-stream" aria-label="Events">
+        {% for event in events %}
+            <article class="event-item {% if event.event_sequence == selectedEvent %}event-selected{% endif %}">
+                <a class="event-link" href="{{ urlPath }}/{{ uuid }}?selectedEvent={{ event.event_sequence }}">
+                    <span>{{ event.event_name }}</span>
+                    <strong>#{{ event.event_sequence }}</strong>
+                </a>
+                <dl class="event-fields">
+                    {% for field in event.fields %}
+                        <div>
+                            <dt>{{ field.name }}</dt>
+                            <dd>{{ field.value }}</dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            </article>
+        {% endfor %}
+    </div>
+
+    <aside class="projected-state" aria-label="Projected state">
+        <h2>Projected State</h2>
+        <p class="muted">After event #{{ selectedEvent }}</p>
+        <ul>
+            {% for state in projectedState %}
+                <li>{{ state }}</li>
+            {% endfor %}
+        </ul>
+    </aside>
+</section>
+{% endblock %}

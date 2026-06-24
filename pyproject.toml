@@ -1,0 +1,52 @@
+[project]
+name = "jitterticket"
+version = "0.1.0"
+description = "Python 3.13 port of the JitterTicket event-sourced concert ticketing app."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.17.0",
+    "fastapi>=0.125.0",
+    "jinja2>=3.1.6",
+    "psycopg[binary]>=3.3.0",
+    "pydantic>=2.12.0",
+    "pydantic-settings>=2.12.0",
+    "python-multipart>=0.0.20",
+    "python-dateutil>=2.9.0.post0",
+    "sqlalchemy>=2.0.45",
+    "uvicorn[standard]>=0.38.0",
+]
+
+[project.scripts]
+jitterticket = "jitterticket.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "mypy>=1.19.0",
+    "pytest>=9.0.0",
+    "pytest-cov>=7.0.0",
+    "ruff>=0.14.0",
+    "testcontainers>=4.14.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.0,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["UP046"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src"]

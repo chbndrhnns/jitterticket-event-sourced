@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Event Viewer | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading compact">
+    <div>
+        <p class="eyebrow">Event Viewer</p>
+        <h1>Choose a Projection</h1>
+    </div>
+    <a class="button secondary" href="/concerts">Back to Concerts</a>
+</section>
+
+<section class="choice-list" aria-label="Projection choices">
+    {% for projection in projections %}
+        <a class="choice-item" href="{{ projection.url_path }}">
+            <span>{{ projection.aggregate_name }}</span>
+        </a>
+    {% endfor %}
+</section>
+{% endblock %}

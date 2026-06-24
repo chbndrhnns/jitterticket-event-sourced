@@ -10,3 +10,18 @@ target/
 *.ipr
 events/
 /projector-with-separated-concerns.svg
+
+### Python ###
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+*.py[cod]
+.env
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Purchase Tickets | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading compact">
+    <div>
+        <p class="eyebrow">Ticket purchase</p>
+        <h1>{{ concert.artist }}</h1>
+        <p class="muted id-line">{{ concert.concertId }}</p>
+    </div>
+    <a class="button secondary" href="/concerts">All Concerts</a>
+</section>
+
+<section class="details-grid" aria-label="Concert details">
+    <div class="detail">
+        <span>Date</span>
+        <strong>{{ concert.showDate }}</strong>
+    </div>
+    <div class="detail">
+        <span>Time</span>
+        <strong>{{ concert.showTime }}</strong>
+    </div>
+    <div class="detail">
+        <span>Ticket Price</span>
+        <strong>{{ concert.ticketPrice }}</strong>
+    </div>
+</section>
+
+<section class="form-panel">
+    <h2>Purchase Tickets</h2>
+    <form action="/concerts/{{ concert.concertId }}" method="post">
+        <div class="form-field">
+            <label for="customerId">Customer ID</label>
+            <input
+                id="customerId"
+                name="customerId"
+                type="text"
+                value="{{ ticketOrderForm.customerId | default('68f5b2c2-d70d-4992-ad78-c94809ae9a6a') }}"
+                required
+            >
+        </div>
+        <div class="form-field">
+            <label for="quantity">Number of tickets</label>
+            <input
+                id="quantity"
+                name="quantity"
+                type="number"
+                min="1"
+                value="{{ ticketOrderForm.quantity | default(2) }}"
+                required
+            >
+        </div>
+        <button class="button" type="submit">Purchase Tickets</button>
+    </form>
+</section>
+{% endblock %}

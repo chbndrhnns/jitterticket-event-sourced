@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}On-Sale Events | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">Ticketing</p>
+        <h1>On-Sale Events</h1>
+    </div>
+    <a class="button secondary" href="/schedule">Schedule Concert</a>
+</section>
+
+{% if concerts %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Concert ID</th>
+                <th>Artist</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th class="numeric-column">Ticket Price</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for concert in concerts %}
+                <tr>
+                    <td class="id-column">{{ concert.concertId }}</td>
+                    <td>{{ concert.artist }}</td>
+                    <td>{{ concert.showDate }}</td>
+                    <td>{{ concert.showTime }}</td>
+                    <td class="numeric-column">{{ concert.ticketPrice }}</td>
+                    <td class="action-column">
+                        <a href="/concerts/{{ concert.concertId }}">Buy Tickets</a>
+                        <a href="/reschedule/{{ concert.concertId }}">Reschedule Concert</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <section class="empty-state" aria-live="polite">
+        <h2>No concerts on sale</h2>
+        <p>Scheduled concerts will appear here once tickets are available.</p>
+        <a class="button" href="/schedule">Schedule Concert</a>
+    </section>
+{% endif %}
+{% endblock %}

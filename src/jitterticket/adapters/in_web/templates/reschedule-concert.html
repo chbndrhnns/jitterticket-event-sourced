@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Reschedule Concert | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading compact">
+    <div>
+        <p class="eyebrow">Operations</p>
+        <h1>Reschedule Concert</h1>
+        <p class="muted id-line">{{ concert.concertId }}</p>
+    </div>
+    <a class="button secondary" href="/concerts">Back to Concerts</a>
+</section>
+
+{% if errorMessage %}
+    <div class="global-error-message" role="alert">{{ errorMessage }}</div>
+{% endif %}
+
+<section class="details-grid" aria-label="Current concert details">
+    <div class="detail">
+        <span>Artist</span>
+        <strong>{{ concert.artist }}</strong>
+    </div>
+    <div class="detail">
+        <span>Current Date</span>
+        <strong>{{ concert.showDate }}</strong>
+    </div>
+    <div class="detail">
+        <span>Current Time</span>
+        <strong>{{ concert.showTime }}</strong>
+    </div>
+</section>
+
+<section class="form-panel">
+    <form action="/reschedule/{{ concert.concertId }}" method="post">
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="newShowDate">New Show Date</label>
+                <input
+                    id="newShowDate"
+                    name="newShowDate"
+                    type="date"
+                    value="{{ rescheduleForm.newShowDate }}"
+                    required
+                >
+            </div>
+            <div class="form-field">
+                <label for="newShowTime">New Show Time</label>
+                <input
+                    id="newShowTime"
+                    name="newShowTime"
+                    type="time"
+                    value="{{ rescheduleForm.newShowTime }}"
+                    required
+                >
+            </div>
+            <div class="form-field">
+                <label for="newDoorsTime">New Doors Time</label>
+                <input
+                    id="newDoorsTime"
+                    name="newDoorsTime"
+                    type="time"
+                    value="{{ rescheduleForm.newDoorsTime }}"
+                    required
+                >
+            </div>
+        </div>
+        <button class="button" type="submit">Reschedule Concert</button>
+    </form>
+</section>
+{% endblock %}

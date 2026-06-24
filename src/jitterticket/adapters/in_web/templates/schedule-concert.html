@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule New Concert | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading compact">
+    <div>
+        <p class="eyebrow">Operations</p>
+        <h1>Schedule New Concert</h1>
+    </div>
+    <a class="button secondary" href="/concerts">Never Mind, Go Home</a>
+</section>
+
+{% if errorMessage %}
+    <div class="global-error-message" role="alert">{{ errorMessage }}</div>
+{% endif %}
+
+<section class="form-panel">
+    <form action="/schedule" method="post">
+        <div class="form-field">
+            <label for="artist">Artist</label>
+            <input
+                id="artist"
+                name="artist"
+                type="text"
+                value="{{ scheduleForm.artist | default('', true) }}"
+                required
+            >
+        </div>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="ticketPrice">Ticket Price</label>
+                <input
+                    id="ticketPrice"
+                    name="ticketPrice"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="{{ scheduleForm.ticketPrice | default(25, true) }}"
+                    required
+                >
+            </div>
+            <div class="form-field">
+                <label for="maxCapacity">Max Capacity</label>
+                <input
+                    id="maxCapacity"
+                    name="maxCapacity"
+                    type="number"
+                    min="1"
+                    value="{{ scheduleForm.maxCapacity | default(100, true) }}"
+                    required
+                >
+            </div>
+            <div class="form-field">
+                <label for="maxPerPurchase">Max Tickets Per Purchase</label>
+                <input
+                    id="maxPerPurchase"
+                    name="maxPerPurchase"
+                    type="number"
+                    min="1"
+                    value="{{ scheduleForm.maxPerPurchase | default(8, true) }}"
+                    required
+                >
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="showDate">Show Date</label>
+                <input
+                    id="showDate"
+                    name="showDate"
+                    type="date"
+                    value="{{ scheduleForm.showDate | default('', true) }}"
+                    required
+                >
+            </div>
+            <div class="form-field">
+                <label for="showTime">Show Time</label>
+                <input
+                    id="showTime"
+                    name="showTime"
+                    type="time"
+                    value="{{ scheduleForm.showTime | default('20:00', true) }}"
+                    required
+                >
+            </div>
+            <div class="form-field">
+                <label for="doorsTime">Doors Time</label>
+                <input
+                    id="doorsTime"
+                    name="doorsTime"
+                    type="time"
+                    value="{{ scheduleForm.doorsTime | default('19:00', true) }}"
+                    required
+                >
+            </div>
+        </div>
+
+        <button class="button" type="submit">Schedule It</button>
+    </form>
+</section>
+{% endblock %}

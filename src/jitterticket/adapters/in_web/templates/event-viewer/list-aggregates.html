@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}{{ aggregateName }} List | JitterTicket{% endblock %}
+
+{% block content %}
+<section class="page-heading compact">
+    <div>
+        <p class="eyebrow">Event Viewer</p>
+        <h1>{{ aggregateName }} List</h1>
+    </div>
+    <a class="button secondary" href="/event-viewer">All Projections</a>
+</section>
+
+{% if aggregates %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>{{ aggregateName }} ID</th>
+                <th>Description</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for aggregate in aggregates %}
+                <tr>
+                    <td class="id-column">
+                        <a href="{{ urlPath }}/{{ aggregate.aggregate_id }}">
+                            {{ aggregate.aggregate_id }}
+                        </a>
+                    </td>
+                    <td>{{ aggregate.description }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <section class="empty-state" aria-live="polite">
+        <h2>No {{ aggregateName | lower }} aggregates yet</h2>
+        <p>Saved aggregates will appear here once matching events are available.</p>
+    </section>
+{% endif %}
+{% endblock %}
