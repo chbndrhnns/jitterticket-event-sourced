@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Form, HTTPException, Request, status
+from fastapi import APIRouter, Form, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
@@ -120,32 +120,32 @@ def schedule_page(request: Request) -> object:
 def schedule_concert_form(
     request: Request,
     artist: Annotated[str, Form()],
-    ticketPrice: Annotated[int, Form()],
-    showDate: Annotated[str, Form()],
-    showTime: Annotated[str, Form()],
-    doorsTime: Annotated[str, Form()],
-    maxCapacity: Annotated[int, Form()],
-    maxPerPurchase: Annotated[int, Form()],
+    ticket_price: Annotated[int, Form(alias="ticketPrice")],
+    show_date: Annotated[str, Form(alias="showDate")],
+    show_time: Annotated[str, Form(alias="showTime")],
+    doors_time: Annotated[str, Form(alias="doorsTime")],
+    max_capacity: Annotated[int, Form(alias="maxCapacity")],
+    max_per_purchase: Annotated[int, Form(alias="maxPerPurchase")],
 ) -> object:
     container = container_from(request)
     schedule_form = {
         "artist": artist,
-        "ticketPrice": ticketPrice,
-        "showDate": showDate,
-        "showTime": showTime,
-        "doorsTime": doorsTime,
-        "maxCapacity": maxCapacity,
-        "maxPerPurchase": maxPerPurchase,
+        "ticketPrice": ticket_price,
+        "showDate": show_date,
+        "showTime": show_time,
+        "doorsTime": doors_time,
+        "maxCapacity": max_capacity,
+        "maxPerPurchase": max_per_purchase,
     }
     try:
         container.commands.create_schedule_command()(
             ScheduleParams(
                 artist,
-                ticketPrice,
-                datetime.fromisoformat(f"{showDate}T{showTime}"),
-                datetime.strptime(doorsTime, "%H:%M").time(),
-                maxCapacity,
-                maxPerPurchase,
+                ticket_price,
+                datetime.fromisoformat(f"{show_date}T{show_time}"),
+                datetime.strptime(doors_time, "%H:%M").time(),
+                max_capacity,
+                max_per_purchase,
             )
         )
     except SchedulingConflictError as exc:
@@ -206,9 +206,9 @@ def reschedule_page(concert_id: str, request: Request) -> object:
 @router.post("/reschedule/{concert_id}")
 def reschedule_concert_form(
     concert_id: str,
-    newShowDate: Annotated[str, Form()],
-    newShowTime: Annotated[str, Form()],
-    newDoorsTime: Annotated[str, Form()],
+    new_show_date: Annotated[str, Form(alias="newShowDate")],
+    new_show_time: Annotated[str, Form(alias="newShowTime")],
+    new_doors_time: Annotated[str, Form(alias="newDoorsTime")],
     request: Request,
 ) -> object:
     container = container_from(request)
@@ -219,15 +219,22 @@ def reschedule_concert_form(
         container.commands.create_reschedule_command()(
             ConcertId.from_str(concert_id),
             RescheduleParams(
-                datetime.fromisoformat(f"{newShowDate}T{newShowTime}"),
-                datetime.strptime(newDoorsTime, "%H:%M").time(),
+                datetime.fromisoformat(f"{new_show_date}T{new_show_time}"),
+                datetime.strptime(new_doors_time, "%H:%M").time(),
             ),
         )
     except SchedulingConflictError as exc:
         return templates.TemplateResponse(
             request,
             "reschedule-concert.html",
-            _reschedule_context(request, concert, str(exc), newShowDate, newShowTime, newDoorsTime),
+            _reschedule_context(
+                request,
+                concert,
+                str(exc),
+                new_show_date,
+                new_show_time,
+                new_doors_time,
+            ),
             status_code=status.HTTP_409_CONFLICT,
         )
     except ConcertNotFoundError as exc:
@@ -238,20 +245,20 @@ def reschedule_concert_form(
 @router.post("/concerts/{concert_id}")
 def purchase_tickets_form(
     concert_id: str,
-    customerId: Annotated[str, Form()],
+    customer_id: Annotated[str, Form(alias="customerId")],
     quantity: Annotated[int, Form()],
     request: Request,
 ) -> RedirectResponse:
     container = container_from(request)
     ticket_order_id = container.purchase_tickets_use_case.purchase_tickets(
         ConcertId.from_str(concert_id),
-        CustomerId.from_str(customerId),
+        CustomerId.from_str(customer_id),
         quantity,
     )
     if ticket_order_id is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concert not found")
     return RedirectResponse(
-        f"/customers/{customerId}/confirmations/{ticket_order_id.id}",
+        f"/customers/{customer_id}/confirmations/{ticket_order_id.id}",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
@@ -330,7 +337,7 @@ def event_viewer_events_page(
     aggregate_name: str,
     uuid_string: str,
     request: Request,
-    selectedEvent: int = -1,
+    selected_event: Annotated[int, Query(alias="selectedEvent")] = -1,
 ) -> object:
     choice = _projection_choice_for(container_from(request), aggregate_name)
     try:
@@ -339,7 +346,7 @@ def event_viewer_events_page(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Aggregate not found"
         ) from exc
-    view = aggregate_events_view(choice, uuid, selectedEvent)
+    view = aggregate_events_view(choice, uuid, selected_event)
     if view is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aggregate not found")
     return templates.TemplateResponse(
@@ -407,7 +414,7 @@ def schedule_concert(payload: ScheduleConcertRequest, request: Request) -> Creat
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except InvalidParamsError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    return CreatedConcertResponse(concertId=concert_id.id)
+    return CreatedConcertResponse(concert_id=concert_id.id)
 
 
 @router.get(
@@ -419,11 +426,11 @@ def list_concerts(request: Request) -> list[AvailableConcertResponse]:
     container = container_from(request)
     return [
         AvailableConcertResponse(
-            concertId=concert.concert_id.id,
+            concert_id=concert.concert_id.id,
             artist=concert.artist,
-            ticketPrice=concert.ticket_price,
-            showDateTime=concert.show_datetime,
-            doorsTime=concert.doors_time,
+            ticket_price=concert.ticket_price,
+            show_datetime=concert.show_datetime,
+            doors_time=concert.doors_time,
         )
         for concert in container.available_concerts_projection.projection.available_concerts
     ]
@@ -438,11 +445,11 @@ def concert_sales(request: Request) -> list[ConcertSalesSummaryResponse]:
     container = container_from(request)
     return [
         ConcertSalesSummaryResponse(
-            concertId=summary.concert_id.id,
+            concert_id=summary.concert_id.id,
             artist=summary.artist,
-            showDateTime=summary.show_datetime,
-            totalQuantity=summary.total_quantity,
-            totalSales=summary.total_sales,
+            show_datetime=summary.show_datetime,
+            total_quantity=summary.total_quantity,
+            total_sales=summary.total_sales,
         )
         for summary in container.concert_sales_projection.all_sales_summaries()
     ]
@@ -457,45 +464,37 @@ def customers(request: Request) -> list[RegisteredCustomerResponse]:
     container = container_from(request)
     return [
         RegisteredCustomerResponse(
-            customerId=customer.customer_id.id,
-            customerName=customer.customer_name,
+            customer_id=customer.customer_id.id,
+            customer_name=customer.customer_name,
         )
         for customer in container.registered_customers_projection.projection.registered_customers
     ]
 
 
-@router.get(
-    "/api/event-viewer",
-    response_model=list[ProjectionChoiceResponse],
-    response_model_by_alias=True,
-)
+@router.get("/api/event-viewer", response_model=list[ProjectionChoiceResponse])
 def event_viewer_choices(request: Request) -> list[ProjectionChoiceResponse]:
     choices = _projection_choices_for(container_from(request))
     return [
         ProjectionChoiceResponse(
-            aggregateName=choice.aggregate_name,
-            urlPath=choice.url_path,
+            aggregate_name=choice.aggregate_name,
+            url_path=choice.url_path,
         )
         for choice in choices.choices()
     ]
 
 
-@router.get(
-    "/api/event-viewer/{aggregate_name}",
-    response_model=EventViewerAggregateResponse,
-    response_model_by_alias=True,
-)
+@router.get("/api/event-viewer/{aggregate_name}", response_model=EventViewerAggregateResponse)
 def event_viewer_aggregates(
     aggregate_name: str,
     request: Request,
 ) -> EventViewerAggregateResponse:
     choice = _projection_choice_for(container_from(request), aggregate_name)
     return EventViewerAggregateResponse(
-        aggregateName=choice.aggregate_name,
-        urlPath=choice.url_path,
+        aggregate_name=choice.aggregate_name,
+        url_path=choice.url_path,
         aggregates=[
             AggregateSummaryResponse(
-                aggregateId=aggregate.aggregate_id,
+                aggregate_id=aggregate.aggregate_id,
                 description=aggregate.description,
             )
             for aggregate in choice.aggregate_summary_views()
@@ -504,15 +503,13 @@ def event_viewer_aggregates(
 
 
 @router.get(
-    "/api/event-viewer/{aggregate_name}/{uuid_string}",
-    response_model=EventViewerEventsResponse,
-    response_model_by_alias=True,
+    "/api/event-viewer/{aggregate_name}/{uuid_string}", response_model=EventViewerEventsResponse
 )
 def event_viewer_events(
     aggregate_name: str,
     uuid_string: str,
     request: Request,
-    selectedEvent: int = -1,
+    selected_event: Annotated[int, Query(alias="selectedEvent")] = -1,
 ) -> EventViewerEventsResponse:
     choice = _projection_choice_for(container_from(request), aggregate_name)
     try:
@@ -521,17 +518,13 @@ def event_viewer_events(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Aggregate not found"
         ) from exc
-    view = aggregate_events_view(choice, uuid, selectedEvent)
+    view = aggregate_events_view(choice, uuid, selected_event)
     if view is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aggregate not found")
     return _event_viewer_events_response(view)
 
 
-@router.get(
-    "/api/concerts/{concert_id}",
-    response_model=ConcertResponse,
-    response_model_by_alias=True,
-)
+@router.get("/api/concerts/{concert_id}", response_model=ConcertResponse)
 def get_concert(concert_id: str, request: Request) -> ConcertResponse:
     container = container_from(request)
     concert = container.concert_store.find_by_id(ConcertId.from_str(concert_id))
@@ -558,11 +551,7 @@ def reschedule_concert(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@router.post(
-    "/api/concerts/{concert_id}/tickets",
-    response_model=TicketOrderResponse,
-    response_model_by_alias=True,
-)
+@router.post("/api/concerts/{concert_id}/tickets", response_model=TicketOrderResponse)
 def purchase_tickets(
     concert_id: str,
     payload: PurchaseTicketsRequest,
@@ -579,7 +568,7 @@ def purchase_tickets(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     if ticket_order_id is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concert not found")
-    return TicketOrderResponse(ticketOrderId=ticket_order_id.id)
+    return TicketOrderResponse(ticket_order_id=ticket_order_id.id)
 
 
 def _concert_response(concert: Concert) -> ConcertResponse:
@@ -587,15 +576,15 @@ def _concert_response(concert: Concert) -> ConcertResponse:
         msg = "Concert response requires an ID."
         raise RuntimeError(msg)
     return ConcertResponse(
-        concertId=concert.id.id,
+        concert_id=concert.id.id,
         artist=concert.artist,
-        ticketPrice=concert.ticket_price,
-        showDateTime=concert.show_datetime,
-        doorsTime=concert.doors_time,
+        ticket_price=concert.ticket_price,
+        show_datetime=concert.show_datetime,
+        doors_time=concert.doors_time,
         capacity=concert.capacity,
-        maxTicketsPerPurchase=concert.max_tickets_per_purchase,
-        availableTicketCount=concert.available_ticket_count,
-        ticketsOnSale=concert.tickets_on_sale,
+        max_tickets_per_purchase=concert.max_tickets_per_purchase,
+        available_ticket_count=concert.available_ticket_count,
+        tickets_on_sale=concert.tickets_on_sale,
     )
 
 
@@ -621,22 +610,31 @@ def _projection_choice_for(
 def _event_viewer_events_response(view: AggregateEventsView) -> EventViewerEventsResponse:
     return EventViewerEventsResponse(
         uuid=view.uuid,
-        selectedEvent=view.selected_event,
+        selected_event=view.selected_event,
         events=[
             EventViewResponse(
-                eventName=event.event_name,
-                eventSequence=event.event_sequence,
+                event_name=event.event_name,
+                event_sequence=event.event_sequence,
                 fields=[
                     EventFieldResponse(name=field.name, value=field.value) for field in event.fields
                 ],
             )
             for event in view.events
         ],
-        aggregateName=view.aggregate_name,
-        urlPath=view.url_path,
-        projectedState=list(view.projected_state),
+        aggregate_name=view.aggregate_name,
+        url_path=view.url_path,
+        projected_state=list(view.projected_state),
     )
 
 
-def _long_date(value: datetime) -> str:
-    return f"{value:%B} {value.day}, {value.year}"
+def _long_date(value: date | datetime | str) -> str:
+    date_value = _date_from(value)
+    return f"{date_value.strftime('%B')} {date_value.day}, {date_value.year}"
+
+
+def _date_from(value: date | datetime | str) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return datetime.fromisoformat(value).date()

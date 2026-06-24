@@ -1,5 +1,8 @@
+from datetime import date, datetime
+
 from fastapi.testclient import TestClient
 
+from jitterticket.adapters.in_web.routes import _long_date
 from jitterticket.bootstrap import DEFAULT_CUSTOMER_ID
 from jitterticket.main import create_app
 from jitterticket.settings import Settings
@@ -119,6 +122,12 @@ def test_concert_sales_page_renders_projection_totals() -> None:
     assert "Headliner" in response.text
     assert "4" in response.text
     assert "140" in response.text
+
+
+def test_long_date_formats_datetime_date_and_iso_string() -> None:
+    assert _long_date(datetime(2025, 11, 11, 20, 0)) == "November 11, 2025"
+    assert _long_date(date(2025, 11, 11)) == "November 11, 2025"
+    assert _long_date("2025-11-11T20:00:00") == "November 11, 2025"
 
 
 def test_schedule_form_posts_and_redirects_to_concerts() -> None:
